@@ -20,8 +20,10 @@
 <p class="lede">Master admins: select a wing and enter the master password to open any wing. Wing admins have their own page.</p>
 <label>Wing<select id="wing"></select></label>
 <label>Master password<input id="masterPw" type="password" autocomplete="current-password"></label>
+<button id="unlockBtn" class="secondary" type="button">Unlock owner tools</button>
 <button id="masterOpen" class="primary" type="button">Open selected wing as master admin</button>
 <a class="page-link" href="admin.html">Wing admin</a>
+<section id="ownerTools" aria-label="Owner tools" hidden>
 <h3>Owner tools</h3>
 <p class="hint">The master admin creates wings and provides each wing admin their password here.</p>
 <label>New wing<input id="wn"></label>
@@ -29,6 +31,8 @@
 <button id="addW" class="secondary" type="button">Add wing</button>
 <label>New password for the selected wing<input id="resetPw" type="password" autocomplete="new-password"></label>
 <button id="resetW" class="secondary" type="button">Reset selected wing password</button>
+<button id="lockOwnerBtn" class="secondary" type="button">Lock owner tools</button>
+</section>
 <p id="msg" role="status"></p>
 </section>
 </main>
@@ -55,6 +59,15 @@ async function openWing(){
   sessionStorage.setItem('masterPw',masterPw.value);
   location.href='work.html';
 }
+let masterVerified=false;
+async function unlockOwnerTools(){
+  if(!wing.value){msg.textContent='Select a wing first.';return}
+  await api('/api/admin/applications?wingId='+encodeURIComponent(wing.value));
+  masterVerified=true;
+  ownerTools.hidden=false;
+  unlockBtn.hidden=true;
+  msg.textContent='Master password accepted — owner tools unlocked.';
+}
 addW.onclick=()=>run(async()=>{
   if(!wn.value.trim()){msg.textContent='Enter a new wing name.';return}
   await api('/api/admin/wings','POST',{name:wn.value,password:wnPw.value||undefined});
@@ -66,7 +79,17 @@ resetW.onclick=()=>run(async()=>{
   resetPw.value='';msg.textContent='Wing password updated.'
 });
 masterOpen.onclick=()=>run(openWing);
+unlockBtn.onclick=()=>run(unlockOwnerTools);
+lockOwnerBtn.onclick=()=>{
+  masterVerified=false;
+  ownerTools.hidden=true;
+  unlockBtn.hidden=false;
+  wn.value='';wnPw.value='';resetPw.value='';
+  msg.textContent='Owner tools locked.';
+  unlockBtn.focus();
+};
 wing.onchange=()=>{msg.textContent='';if(masterPw.value)run(openWing)};
-masterPw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(openWing)}};
+masterPw.onchange=()=>{if(masterPw.value&&!masterVerified)run(unlockOwnerTools)};
+masterPw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(unlockOwnerTools)}};
 run(wings);
 </script>

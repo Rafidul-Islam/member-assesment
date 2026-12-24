@@ -125,6 +125,7 @@ h2{
   font-weight:700;text-decoration:none;
 }
 .page-link:hover{background:var(--pink-dark);color:#fff}
+#ownerTools[hidden]{display:none}
 h3{
   margin:1.8rem 0 .8rem;color:var(--accent);
   font:400 1.2rem/1.1 "Anton","Arial Narrow",Impact,sans-serif;
