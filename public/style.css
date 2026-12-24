@@ -4,3 +4,6 @@ body{margin:0 auto;max-width:40rem;padding:1.5rem;background:var(--bg);color:var
 input,select,textarea,button{box-sizing:border-box;width:100%;font:inherit;padding:.6rem;margin:.3rem 0 1rem;border:1px solid var(--line);border-radius:4px;background:var(--card);color:inherit}
 button{background:var(--go);color:#fff;border:0;cursor:pointer}
 article{border-top:2px solid var(--go);margin-top:1.5rem;white-space:pre-wrap;overflow-wrap:anywhere}
+button.app-toggle{background:var(--card);color:var(--ink);border:1px solid var(--line);text-align:left}
+.app-detail{border-left:2px solid var(--go);padding-left:1rem;margin:.5rem 0 1rem}
+.app-detail p{margin:.5rem 0}

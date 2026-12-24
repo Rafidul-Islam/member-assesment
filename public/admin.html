@@ -1,19 +1,90 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Admin panel</title>
 <h1>Admin panel</h1>
-<label>Password<input id="pw" type="password"></label>
-<label>New wing<input id="wn"></label><button id="addW">Add wing</button>
+<p>Select your wing and enter its password. The owner password can also be entered here to open any wing.</p>
 <label>Wing<select id="wing"></select></label>
-<label>New questions, one per line<textarea id="qt" rows="5"></textarea></label><button id="addQ">Add questions</button>
-<button id="show">Show questions and applications</button>
+<label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+<button id="show" type="button">Show questions and applications</button>
+<h2>Owner tools</h2>
+<p>These need the owner password in the Password field above.</p>
+<label>New wing<input id="wn"></label>
+<label>Initial password for the new wing (at least 8 characters, optional)<input id="wnPw" type="password" autocomplete="new-password"></label>
+<button id="addW" type="button">Add wing</button>
+<label>New password for the selected wing<input id="resetPw" type="password" autocomplete="new-password"></label>
+<button id="resetW" type="button">Reset selected wing password</button>
+<label>New questions, one per line<textarea id="qt" rows="5"></textarea></label><button id="addQ" type="button">Add questions</button>
 <p id="msg" role="status"></p><div id="out"></div>
 <script>
-const api=async(u,method='GET',b)=>{const r=await fetch(u,{method,headers:{'content-type':'application/json','x-admin-password':pw.value},body:b&&JSON.stringify(b)}),d=await r.json();if(!r.ok){msg.textContent=d.error;throw Error(d.error)}msg.textContent='';return d};
+const api=async(u,method='GET',b)=>{
+  const headers={'content-type':'application/json','x-admin-password':pw.value,'x-wing-password':pw.value};
+  const r=await fetch(u,{method,headers,body:b&&JSON.stringify(b)});
+  let d={}; try{d=await r.json()}catch{}
+  if(!r.ok){const m=d.error||'Server error. Try again.';msg.textContent=m;throw Error(m)}
+  msg.textContent='';return d};
+const run=async fn=>{try{await fn()}catch{}};
 const el=(t,textContent)=>Object.assign(document.createElement(t),{textContent});
-async function wings(){const w=await api('/api/wings');wing.replaceChildren(...w.map(x=>Object.assign(el('option',x.name),{value:x.id})))}
-async function view(){const q=await api('/api/wings/'+wing.value+'/questions'),a=await api('/api/admin/applications?wingId='+wing.value);
-out.replaceChildren(el('h2','Questions'),...q.map(x=>{const d=el('article',x.body),b=el('button','Delete question');b.onclick=async()=>{await api('/api/admin/questions/'+x.id,'DELETE');view()};d.append(b);return d}),
-el('h2','Applications ('+a.length+')'),...a.map(p=>el('article',[p.name,p.student_id,p.email,p.role].join(', ')+'\n\n'+p.answers.map(s=>s.question+'\n'+s.answer).join('\n\n'))))}
-addW.onclick=async()=>{if(!wn.value.trim())return;await api('/api/admin/wings','POST',{name:wn.value});wn.value='';wings()};
-addQ.onclick=async()=>{await api('/api/admin/questions','POST',{wingId:wing.value,body:qt.value});qt.value='';view()};
-show.onclick=view;wings();
+async function wings(){
+  const selected=wing.value;
+  const w=await api('/api/wings');
+  wing.replaceChildren(...w.map(x=>Object.assign(el('option',x.name),{value:x.id})));
+  if(selected&&[...wing.options].some(o=>o.value===selected))wing.value=selected;
+}
+async function view(){
+  const wingId=wing.value;
+  if(!wingId){out.replaceChildren();return}
+  let q,a;
+  try{
+    q=await api('/api/wings/'+encodeURIComponent(wingId)+'/questions');
+    a=await api('/api/admin/applications?wingId='+encodeURIComponent(wingId));
+  }catch(e){out.replaceChildren();throw e}
+  const parts=[el('h2','Questions'),...q.map(x=>{
+    const article=el('article',x.body);
+    const b=el('button','Delete question');b.type='button';
+    b.onclick=()=>run(async()=>{await api('/api/admin/questions/'+x.id+'?wingId='+encodeURIComponent(wingId),'DELETE');await view()});
+    article.append(b);return article})];
+  parts.push(el('h2','Applications ('+a.length+')'));
+  for(const p of a){
+    const article=document.createElement('article');
+    const toggle=el('button',p.student_id+' — '+p.email);
+    toggle.type='button';toggle.className='app-toggle';toggle.setAttribute('aria-expanded','false');
+    const detail=document.createElement('div');
+    detail.className='app-detail';detail.hidden=true;
+    let loaded=false;
+    toggle.onclick=async()=>{
+      if(!detail.hidden){detail.hidden=true;toggle.setAttribute('aria-expanded','false');return}
+      if(!loaded){
+        try{
+          const d=await api('/api/admin/applications/'+p.id+'?wingId='+encodeURIComponent(wingId));
+          loaded=true;
+          const rows=[el('p','Name: '+d.name),el('p','Role: '+d.role),el('p','Student ID: '+d.student_id),el('p','Email: '+d.email)];
+          if(Array.isArray(d.answers))for(const s of d.answers)rows.push(el('p',s.question),el('p',s.answer));
+          detail.replaceChildren(...rows);
+        }catch{return}
+      }
+      detail.hidden=false;toggle.setAttribute('aria-expanded','true');
+    };
+    article.append(toggle,detail);
+    parts.push(article);
+  }
+  out.replaceChildren(...parts);
+}
+addW.onclick=()=>run(async()=>{
+  if(!wn.value.trim()){msg.textContent='Enter a new wing name.';return}
+  await api('/api/admin/wings','POST',{name:wn.value,password:wnPw.value||undefined});
+  wn.value='';wnPw.value='';await wings();msg.textContent='Wing added.'
+});
+resetW.onclick=()=>run(async()=>{
+  if(!wing.value){msg.textContent='Select a wing first.';return}
+  await api('/api/admin/wings/'+wing.value+'/password','POST',{password:resetPw.value});
+  resetPw.value='';msg.textContent='Wing password updated.'
+});
+addQ.onclick=()=>run(async()=>{
+  if(!wing.value){msg.textContent='Select a wing first.';return}
+  await api('/api/admin/questions','POST',{wingId:wing.value,body:qt.value});
+  qt.value='';await view()
+});
+show.onclick=()=>run(view);
+wing.onchange=()=>{out.replaceChildren();msg.textContent='';if(pw.value)run(view)};
+pw.onchange=()=>{out.replaceChildren();if(pw.value)run(view)};
+pw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(view)}};
+run(wings);
 </script>
