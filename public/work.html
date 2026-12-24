@@ -1,0 +1,124 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Admin work</title>
+<header class="poster poster-admin">
+  <div class="poster-shapes" aria-hidden="true"><span class="shape shape-sun"></span><span class="shape shape-ring"></span><span class="shape shape-bar"></span><span class="shape shape-dots"></span></div>
+  <div class="poster-inner">
+    <p class="poster-kicker">Wing recruitment — Admin work</p>
+    <h1>Questions &amp;<br>answers<span class="poster-stop">.</span></h1>
+    <p class="poster-sub">Set questions for the open wing and read its applications.</p>
+  </div>
+</header>
+<main class="sheet">
+<ol class="steps" aria-label="Admin work steps">
+  <li class="is-done"><span class="step-num">1</span>Open a wing</li>
+  <li class="is-active" aria-current="step"><span class="step-num">2</span>Questions &amp; applications</li>
+</ol>
+<section class="session-bar" aria-label="Signed-in wing">
+<p id="sessionInfo" class="lede"></p>
+<label>Open wing<select id="wing" disabled></select></label>
+<button id="lockBtn" class="secondary" type="button">Lock and back to sign-in</button>
+<input id="pw" type="password" hidden>
+<input id="masterPw" type="password" hidden>
+</section>
+<h2>Questions &amp; applications</h2>
+<section class="tool-section" aria-label="Add questions">
+<h3>Add questions</h3>
+<label>New questions, one per line<textarea id="qt" rows="5"></textarea></label>
+<button id="addQ" class="primary" type="button">Add questions</button>
+</section>
+<p id="msg" role="status"></p>
+<div id="out"></div>
+</main>
+<script>
+const api=async(u,method='GET',b)=>{
+  const headers={'content-type':'application/json'};
+  if(sessionStorage.getItem('adminRole')==='master')headers['x-admin-password']=masterPw.value;else headers['x-wing-password']=pw.value;
+  const r=await fetch(u,{method,headers,body:b&&JSON.stringify(b)});
+  let d={}; try{d=await r.json()}catch{}
+  if(!r.ok){const m=d.error||'Server error. Try again.';msg.textContent=m;throw Error(m)}
+  msg.textContent='';return d};
+const run=async fn=>{try{await fn()}catch{}};
+const el=(t,textContent)=>Object.assign(document.createElement(t),{textContent});
+async function wings(){
+  const selected=wing.value;
+  const w=await api('/api/wings');
+  wing.replaceChildren(...w.map(x=>Object.assign(el('option',x.name),{value:x.id})));
+  if(selected&&[...wing.options].some(o=>o.value===selected))wing.value=selected;
+}
+async function view(){
+  const wingId=wing.value;
+  if(!wingId){out.replaceChildren();return}
+  let q,a;
+  try{
+    q=await api('/api/wings/'+encodeURIComponent(wingId)+'/questions');
+    a=await api('/api/admin/applications?wingId='+encodeURIComponent(wingId));
+  }catch(e){out.replaceChildren();throw e}
+  const parts=[el('h2','Questions'),...q.map(x=>{
+    const article=el('article',x.body);
+    const b=el('button','Delete question');b.type='button';
+    b.onclick=()=>run(async()=>{await api('/api/admin/questions/'+x.id+'?wingId='+encodeURIComponent(wingId),'DELETE');await view()});
+    article.append(b);return article})];
+  parts.push(el('h2','Applications ('+a.length+')'));
+  for(const p of a){
+    const article=document.createElement('article');
+    const toggle=el('button',p.student_id+' — '+p.email);
+    toggle.type='button';toggle.className='app-toggle';toggle.setAttribute('aria-expanded','false');
+    const detail=document.createElement('div');
+    detail.className='app-detail';detail.hidden=true;
+    let loaded=false;
+    toggle.onclick=async()=>{
+      if(!detail.hidden){detail.hidden=true;toggle.setAttribute('aria-expanded','false');return}
+      if(!loaded){
+        try{
+          const d=await api('/api/admin/applications/'+p.id+'?wingId='+encodeURIComponent(wingId));
+          loaded=true;
+          const meta=document.createElement('div');meta.className='app-meta';
+          for(const [label,value] of [['Name',d.name],['Role',d.role],['Student ID',d.student_id],['Email',d.email]]){
+            const item=document.createElement('div');item.className='app-meta-item';
+            item.append(Object.assign(el('span',label),{className:'app-label'}),Object.assign(el('span',value),{className:'app-value'}));
+            meta.append(item);
+          }
+          const parts=[meta];
+          if(Array.isArray(d.answers))for(const s of d.answers){
+            const block=document.createElement('div');block.className='app-qa-block';
+            block.append(Object.assign(el('p',s.question),{className:'app-question'}),Object.assign(el('p',s.answer||'No answer given'),{className:'app-answer'}));
+            parts.push(block);
+          }
+          detail.replaceChildren(...parts);
+        }catch{return}
+      }
+      detail.hidden=false;toggle.setAttribute('aria-expanded','true');
+    };
+    article.append(toggle,detail);
+    parts.push(article);
+  }
+  out.replaceChildren(...parts);
+}
+addQ.onclick=()=>run(async()=>{
+  if(!wing.value){msg.textContent='Select a wing first.';return}
+  await api('/api/admin/questions','POST',{wingId:wing.value,body:qt.value});
+  qt.value='';await view()
+});
+const signedRole=sessionStorage.getItem('adminRole');
+const signedWing=sessionStorage.getItem('adminWing');
+const signedPw=signedRole==='master'?sessionStorage.getItem('masterPw'):sessionStorage.getItem('wingPw');
+if(signedRole!=='wing'&&signedRole!=='master'||!signedWing||!signedPw){
+  location.replace(signedRole==='master'?'master.html':'admin.html');
+}else{
+  if(signedRole==='master')masterPw.value=signedPw;else pw.value=signedPw;
+  lockBtn.onclick=()=>{
+    sessionStorage.removeItem('adminRole');sessionStorage.removeItem('adminWing');
+    sessionStorage.removeItem('wingPw');sessionStorage.removeItem('masterPw');
+    location.href=signedRole==='master'?'master.html':'admin.html';
+  };
+  run(async()=>{
+    await wings();
+    wing.value=signedWing;
+    const open=[...wing.options].find(o=>o.value===signedWing);
+    sessionInfo.textContent='Signed in as '+(signedRole==='master'?'Master admin':'Wing admin')+(open?' — '+open.textContent:'');
+    await view();
+  });
+}
+</script>

@@ -22,17 +22,7 @@
 <label>Wing password<input id="pw" type="password" autocomplete="current-password"></label>
 <button id="show" class="primary" type="button">Show questions and applications</button>
 <a class="page-link" href="master.html">Master admin</a>
-</section>
 <p id="msg" role="status"></p>
-<section id="step2" class="step-part" aria-label="Step 2: questions and applications" hidden>
-<h2>Questions &amp; applications</h2>
-<button id="backBtn" class="secondary" type="button">Back to wing &amp; password</button>
-<section class="tool-section" aria-label="Add questions">
-<h3>Add questions</h3>
-<label>New questions, one per line<textarea id="qt" rows="5"></textarea></label>
-<button id="addQ" class="primary" type="button">Add questions</button>
-</section>
-<div id="out"></div>
 </section>
 </main>
 <script>
@@ -50,75 +40,16 @@ async function wings(){
   wing.replaceChildren(...w.map(x=>Object.assign(el('option',x.name),{value:x.id})));
   if(selected&&[...wing.options].some(o=>o.value===selected))wing.value=selected;
 }
-async function view(){
-  const wingId=wing.value;
-  if(!wingId){out.replaceChildren();return}
-  let q,a;
-  try{
-    q=await api('/api/wings/'+encodeURIComponent(wingId)+'/questions');
-    a=await api('/api/admin/applications?wingId='+encodeURIComponent(wingId));
-  }catch(e){out.replaceChildren();throw e}
-  const parts=[el('h2','Questions'),...q.map(x=>{
-    const article=el('article',x.body);
-    const b=el('button','Delete question');b.type='button';
-    b.onclick=()=>run(async()=>{await api('/api/admin/questions/'+x.id+'?wingId='+encodeURIComponent(wingId),'DELETE');await view()});
-    article.append(b);return article})];
-  parts.push(el('h2','Applications ('+a.length+')'));
-  for(const p of a){
-    const article=document.createElement('article');
-    const toggle=el('button',p.student_id+' — '+p.email);
-    toggle.type='button';toggle.className='app-toggle';toggle.setAttribute('aria-expanded','false');
-    const detail=document.createElement('div');
-    detail.className='app-detail';detail.hidden=true;
-    let loaded=false;
-    toggle.onclick=async()=>{
-      if(!detail.hidden){detail.hidden=true;toggle.setAttribute('aria-expanded','false');return}
-      if(!loaded){
-        try{
-          const d=await api('/api/admin/applications/'+p.id+'?wingId='+encodeURIComponent(wingId));
-          loaded=true;
-          const meta=document.createElement('div');meta.className='app-meta';
-          for(const [label,value] of [['Name',d.name],['Role',d.role],['Student ID',d.student_id],['Email',d.email]]){
-            const item=document.createElement('div');item.className='app-meta-item';
-            item.append(Object.assign(el('span',label),{className:'app-label'}),Object.assign(el('span',value),{className:'app-value'}));
-            meta.append(item);
-          }
-          const parts=[meta];
-          if(Array.isArray(d.answers))for(const s of d.answers){
-            const block=document.createElement('div');block.className='app-qa-block';
-            block.append(Object.assign(el('p',s.question),{className:'app-question'}),Object.assign(el('p',s.answer||'No answer given'),{className:'app-answer'}));
-            parts.push(block);
-          }
-          detail.replaceChildren(...parts);
-        }catch{return}
-      }
-      detail.hidden=false;toggle.setAttribute('aria-expanded','true');
-    };
-    article.append(toggle,detail);
-    parts.push(article);
-  }
-  out.replaceChildren(...parts);
-}
-addQ.onclick=()=>run(async()=>{
+async function openWing(){
   if(!wing.value){msg.textContent='Select a wing first.';return}
-  await api('/api/admin/questions','POST',{wingId:wing.value,body:qt.value});
-  qt.value='';await view()
-});
-let step=1;
-const stepDots=[...document.querySelectorAll('.steps li')];
-function showStep(n){
-  step=n;
-  document.getElementById('step1').hidden=n!==1;
-  document.getElementById('step2').hidden=n!==2;
-  stepDots.forEach((d,i)=>{d.classList.toggle('is-active',i===n-1);d.classList.toggle('is-done',i<n-1);if(i===n-1)d.setAttribute('aria-current','step');else d.removeAttribute('aria-current')});
-  const heading=document.querySelector(n===1?'#step1 h2':'#step2 h2');
-  if(heading){heading.setAttribute('tabindex','-1');heading.focus()}
+  await api('/api/admin/applications?wingId='+encodeURIComponent(wing.value));
+  sessionStorage.setItem('adminRole','wing');
+  sessionStorage.setItem('adminWing',wing.value);
+  sessionStorage.setItem('wingPw',pw.value);
+  location.href='work.html';
 }
-async function openWing(){await view();showStep(2)}
-backBtn.onclick=()=>showStep(1);
 show.onclick=()=>run(openWing);
-wing.onchange=()=>{out.replaceChildren();msg.textContent='';if(pw.value)run(openWing)};
-pw.onchange=()=>{out.replaceChildren()};
+wing.onchange=()=>{msg.textContent='';if(pw.value)run(openWing)};
 pw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(openWing)}};
 run(wings);
 </script>
