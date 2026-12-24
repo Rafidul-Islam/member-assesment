@@ -19,7 +19,7 @@
 <section id="step1" class="step-part" aria-label="Step 1: your details">
 <h2>Your details</h2>
 <label>Name<input name="name" required autocomplete="name"></label>
-<label>Student ID<input name="studentId" required></label>
+<label>Student ID<input name="studentId" required placeholder="251-25-417"></label>
 <label>Email<input name="email" type="email" required autocomplete="email" placeholder="251-25-417@diu.edu.bd"></label>
 <label>Position<select name="role"><option>Executive</option><option>Deputy</option></select></label>
 <label>Wing<select id="wing" required></select></label>
@@ -55,10 +55,23 @@ qs.querySelectorAll('textarea').forEach(a=>a.disabled=step===1)}
 api('/api/wings').then(w=>{wing.append(el('option',{value:'',textContent:'Choose a wing'}),...w.map(x=>el('option',{value:x.id,textContent:x.name})))});
 wing.onchange=load;
 continueBtn.onclick=()=>{
+  document.querySelectorAll('#step1 input').forEach(x=>x.setCustomValidity(''));
   const bad=[...document.querySelectorAll('#step1 input,#step1 select')].find(x=>!x.checkValidity());
   if(bad){bad.reportValidity();bad.focus();return}
+  // Proper student info is required before attempting the questions:
+  // a real name, a student ID like 251-25-417, and a DIU email like
+  // 251-25-417@diu.edu.bd (the digit groups vary per student).
+  const field=n=>document.querySelector(`#step1 [name="${n}"]`);
+  const checks=[
+    [field('name'),field('name').value.trim()!=='','Enter your name.'],
+    [field('studentId'),/^\d{3}-\d{2}-\d{3}$/.test(field('studentId').value.trim()),'Enter a valid student ID (e.g. 251-25-417).'],
+    [field('email'),/^\d{3}-\d{2}-\d{3}@diu\.edu\.bd$/i.test(field('email').value.trim()),'Enter your DIU email (e.g. 251-25-417@diu.edu.bd).']
+  ];
+  const failed=checks.find(([,ok])=>!ok);
+  if(failed){failed[0].setCustomValidity(failed[2]);failed[0].reportValidity();failed[0].focus();return}
   showStep(2);
 };
+document.querySelectorAll('#step1 input').forEach(x=>x.addEventListener('input',()=>x.setCustomValidity('')));
 backBtn.onclick=()=>showStep(1);
 document.getElementById('step1').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();continueBtn.click()}});
 f.onsubmit=async e=>{e.preventDefault();const body=Object.fromEntries(new FormData(f));body.wingId=wing.value;
