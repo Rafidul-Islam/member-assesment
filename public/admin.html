@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Admin panel</title>
+<h1>Admin panel</h1>
+<label>Password<input id="pw" type="password"></label>
+<label>New wing<input id="wn"></label><button id="addW">Add wing</button>
+<label>Wing<select id="wing"></select></label>
+<label>New questions, one per line<textarea id="qt" rows="5"></textarea></label><button id="addQ">Add questions</button>
+<button id="show">Show questions and applications</button>
+<p id="msg" role="status"></p><div id="out"></div>
+<script>
+const api=async(u,method='GET',b)=>{const r=await fetch(u,{method,headers:{'content-type':'application/json','x-admin-password':pw.value},body:b&&JSON.stringify(b)}),d=await r.json();if(!r.ok){msg.textContent=d.error;throw Error(d.error)}msg.textContent='';return d};
+const el=(t,textContent)=>Object.assign(document.createElement(t),{textContent});
+async function wings(){const w=await api('/api/wings');wing.replaceChildren(...w.map(x=>Object.assign(el('option',x.name),{value:x.id})))}
+async function view(){const q=await api('/api/wings/'+wing.value+'/questions'),a=await api('/api/admin/applications?wingId='+wing.value);
+out.replaceChildren(el('h2','Questions'),...q.map(x=>{const d=el('article',x.body),b=el('button','Delete question');b.onclick=async()=>{await api('/api/admin/questions/'+x.id,'DELETE');view()};d.append(b);return d}),
+el('h2','Applications ('+a.length+')'),...a.map(p=>el('article',[p.name,p.student_id,p.email,p.role].join(', ')+'\n\n'+p.answers.map(s=>s.question+'\n'+s.answer).join('\n\n'))))}
+addW.onclick=async()=>{if(!wn.value.trim())return;await api('/api/admin/wings','POST',{name:wn.value});wn.value='';wings()};
+addQ.onclick=async()=>{await api('/api/admin/questions','POST',{wingId:wing.value,body:qt.value});qt.value='';view()};
+show.onclick=view;wings();
+</script>

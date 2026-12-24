@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Wing application</title>
+<h1>Apply to a wing</h1>
+<form id="f">
+<label>Name<input name="name" required></label>
+<label>Student ID<input name="studentId" required></label>
+<label>Email<input name="email" type="email" required></label>
+<label>Position<select name="role"><option>Executive</option><option>Deputy</option></select></label>
+<label>Wing<select id="wing" required></select></label>
+<div id="qs"></div>
+<button>Send application</button>
+<p id="msg" role="status"></p>
+</form>
+<script>
+const api=async(u,o)=>{const r=await fetch(u,o),d=await r.json();if(!r.ok)throw Error(d.error);return d};
+const el=(t,p={})=>Object.assign(document.createElement(t),p);
+async function load(){const q=await api('/api/wings/'+wing.value+'/questions');
+qs.replaceChildren(...q.map(x=>{const l=el('label',{textContent:x.body}),a=el('textarea',{required:true,rows:4,maxLength:3000});a.dataset.id=x.id;l.append(a);return l}))}
+api('/api/wings').then(w=>{wing.append(el('option',{value:'',textContent:'Choose a wing'}),...w.map(x=>el('option',{value:x.id,textContent:x.name})))});
+wing.onchange=load;
+f.onsubmit=async e=>{e.preventDefault();const body=Object.fromEntries(new FormData(f));body.wingId=wing.value;
+body.answers=Object.fromEntries([...qs.querySelectorAll('textarea')].map(a=>[a.dataset.id,a.value]));
+try{await api('/api/apply',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});f.reset();qs.replaceChildren();msg.textContent='Application sent.'}catch(x){msg.textContent=x.message}};
+</script>
