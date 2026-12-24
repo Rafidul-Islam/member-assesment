@@ -117,12 +117,14 @@ h2{
   letter-spacing:.03em;text-transform:uppercase;
 }
 .tool-section{margin-top:.5rem}
-#masterToggle::after{
-  content:"+";float:right;
-  font:400 1.3rem/1 "Anton","Arial Narrow",Impact,sans-serif;color:var(--pink-dark);
+/* Link between the wing-admin page and the master-admin page */
+.page-link{
+  display:block;width:100%;box-sizing:border-box;text-align:center;
+  padding:.8rem 1rem;margin:.2rem 0 1.15rem;border-radius:3px;
+  border:2px solid var(--pink-dark);background:transparent;color:var(--pink-dark);
+  font-weight:700;text-decoration:none;
 }
-#masterToggle[aria-expanded="true"]::after{content:"\2013"}
-#masterTools[hidden]{display:none}
+.page-link:hover{background:var(--pink-dark);color:#fff}
 h3{
   margin:1.8rem 0 .8rem;color:var(--accent);
   font:400 1.2rem/1.1 "Anton","Arial Narrow",Impact,sans-serif;

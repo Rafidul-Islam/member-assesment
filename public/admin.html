@@ -17,24 +17,11 @@
 </ol>
 <section id="step1" class="step-part" aria-label="Step 1: open a wing">
 <h2>Open a wing</h2>
-<p class="lede">Wing admins: select your wing and enter its password. Master admin tools are separate below — use them only when needed.</p>
+<p class="lede">Wing admins: select your wing and enter its password, then open it to set questions and read applications.</p>
 <label>Wing<select id="wing"></select></label>
 <label>Wing password<input id="pw" type="password" autocomplete="current-password"></label>
 <button id="show" class="primary" type="button">Show questions and applications</button>
-<button id="masterToggle" class="secondary" type="button" aria-expanded="false" aria-controls="masterTools">Master admin</button>
-<section id="masterTools" aria-label="Master admin" hidden>
-<h2>Master admin</h2>
-<p class="hint">Enter the master password to open any wing. Wing admins use the Wing password field above instead.</p>
-<label>Master password<input id="masterPw" type="password" autocomplete="current-password"></label>
-<button id="masterOpen" class="primary" type="button">Open selected wing as master admin</button>
-<h3>Owner tools</h3>
-<p class="hint">The master admin creates wings and provides each wing admin their password here.</p>
-<label>New wing<input id="wn"></label>
-<label>Initial password for the new wing (at least 8 characters, optional)<input id="wnPw" type="password" autocomplete="new-password"></label>
-<button id="addW" class="secondary" type="button">Add wing</button>
-<label>New password for the selected wing<input id="resetPw" type="password" autocomplete="new-password"></label>
-<button id="resetW" class="secondary" type="button">Reset selected wing password</button>
-</section>
+<a class="page-link" href="master.html">Master admin</a>
 </section>
 <p id="msg" role="status"></p>
 <section id="step2" class="step-part" aria-label="Step 2: questions and applications" hidden>
@@ -50,7 +37,7 @@
 </main>
 <script>
 const api=async(u,method='GET',b)=>{
-  const headers={'content-type':'application/json','x-wing-password':pw.value,'x-admin-password':masterPw.value||pw.value};
+  const headers={'content-type':'application/json','x-wing-password':pw.value};
   const r=await fetch(u,{method,headers,body:b&&JSON.stringify(b)});
   let d={}; try{d=await r.json()}catch{}
   if(!r.ok){const m=d.error||'Server error. Try again.';msg.textContent=m;throw Error(m)}
@@ -112,16 +99,6 @@ async function view(){
   }
   out.replaceChildren(...parts);
 }
-addW.onclick=()=>run(async()=>{
-  if(!wn.value.trim()){msg.textContent='Enter a new wing name.';return}
-  await api('/api/admin/wings','POST',{name:wn.value,password:wnPw.value||undefined});
-  wn.value='';wnPw.value='';await wings();msg.textContent='Wing added.'
-});
-resetW.onclick=()=>run(async()=>{
-  if(!wing.value){msg.textContent='Select a wing first.';return}
-  await api('/api/admin/wings/'+wing.value+'/password','POST',{password:resetPw.value});
-  resetPw.value='';msg.textContent='Wing password updated.'
-});
 addQ.onclick=()=>run(async()=>{
   if(!wing.value){msg.textContent='Select a wing first.';return}
   await api('/api/admin/questions','POST',{wingId:wing.value,body:qt.value});
@@ -140,17 +117,8 @@ function showStep(n){
 async function openWing(){await view();showStep(2)}
 backBtn.onclick=()=>showStep(1);
 show.onclick=()=>run(openWing);
-masterOpen.onclick=()=>run(openWing);
-masterToggle.onclick=()=>{
-  const open=masterTools.hidden;
-  masterTools.hidden=!open;
-  masterToggle.setAttribute('aria-expanded',String(open));
-  if(open)masterPw.focus();
-};
-wing.onchange=()=>{out.replaceChildren();msg.textContent='';if(pw.value||masterPw.value)run(openWing)};
+wing.onchange=()=>{out.replaceChildren();msg.textContent='';if(pw.value)run(openWing)};
 pw.onchange=()=>{out.replaceChildren()};
 pw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(openWing)}};
-masterPw.onchange=()=>{out.replaceChildren()};
-masterPw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(openWing)}};
 run(wings);
 </script>
