@@ -197,8 +197,27 @@ button.app-toggle::after{
   font:400 1.3rem/1 "Anton","Arial Narrow",Impact,sans-serif;color:var(--pink-dark);
 }
 button.app-toggle[aria-expanded="true"]::after{content:"\2013"}
-.app-detail{border-left:4px solid var(--pink);padding:.35rem 0 .35rem 1rem;margin:.8rem 0 .2rem}
-.app-detail p{margin:.5rem 0}
+/* Expanded application: applicant details block, then one block per Q&A */
+.app-detail{margin:.9rem 0 .2rem;counter-reset:appq}
+.app-meta{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));
+  gap:.8rem 1rem;padding:.85rem 1rem;
+  background:var(--accent-soft);border:2px solid var(--field-border);border-radius:3px;
+}
+.app-meta-item{min-width:0}
+.app-label{
+  display:block;font-size:.72rem;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+}
+.app-value{display:block;margin-top:.15rem;font-weight:700;overflow-wrap:anywhere}
+.app-qa-block{margin-top:1rem;border-top:2px solid var(--field-border);padding-top:.8rem}
+.app-question{margin:0;font-weight:700;color:var(--accent);overflow-wrap:anywhere}
+.app-question::before{counter-increment:appq;content:"Q" counter(appq) " \00B7 "}
+.app-answer{
+  margin:.55rem 0 0;padding:.7rem .9rem;
+  background:var(--surface);border-left:5px solid var(--pink);border-radius:3px;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
 
 @media (min-width:640px){
   .poster-inner{padding:3.4rem 2rem 3rem}

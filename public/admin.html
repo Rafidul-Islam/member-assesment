@@ -85,9 +85,19 @@ async function view(){
         try{
           const d=await api('/api/admin/applications/'+p.id+'?wingId='+encodeURIComponent(wingId));
           loaded=true;
-          const rows=[el('p','Name: '+d.name),el('p','Role: '+d.role),el('p','Student ID: '+d.student_id),el('p','Email: '+d.email)];
-          if(Array.isArray(d.answers))for(const s of d.answers)rows.push(el('p',s.question),el('p',s.answer));
-          detail.replaceChildren(...rows);
+          const meta=document.createElement('div');meta.className='app-meta';
+          for(const [label,value] of [['Name',d.name],['Role',d.role],['Student ID',d.student_id],['Email',d.email]]){
+            const item=document.createElement('div');item.className='app-meta-item';
+            item.append(Object.assign(el('span',label),{className:'app-label'}),Object.assign(el('span',value),{className:'app-value'}));
+            meta.append(item);
+          }
+          const parts=[meta];
+          if(Array.isArray(d.answers))for(const s of d.answers){
+            const block=document.createElement('div');block.className='app-qa-block';
+            block.append(Object.assign(el('p',s.question),{className:'app-question'}),Object.assign(el('p',s.answer||'No answer given'),{className:'app-answer'}));
+            parts.push(block);
+          }
+          detail.replaceChildren(...parts);
         }catch{return}
       }
       detail.hidden=false;toggle.setAttribute('aria-expanded','true');
