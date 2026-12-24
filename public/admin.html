@@ -17,13 +17,18 @@
 </ol>
 <section id="step1" class="step-part" aria-label="Step 1: open a wing">
 <h2>Open a wing</h2>
-<p class="lede">Select your wing and enter its password. The owner password can also be entered here to open any wing.</p>
+<p class="lede">Wing admins: select your wing and enter its password. Master admin tools are separate below — use them only when needed.</p>
 <label>Wing<select id="wing"></select></label>
-<label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+<label>Wing password<input id="pw" type="password" autocomplete="current-password"></label>
 <button id="show" class="primary" type="button">Show questions and applications</button>
-<section class="tool-section" aria-label="Owner tools">
-<h2>Owner tools</h2>
-<p class="hint">These need the owner password in the Password field above.</p>
+<button id="masterToggle" class="secondary" type="button" aria-expanded="false" aria-controls="masterTools">Master admin</button>
+<section id="masterTools" aria-label="Master admin" hidden>
+<h2>Master admin</h2>
+<p class="hint">Enter the master password to open any wing. Wing admins use the Wing password field above instead.</p>
+<label>Master password<input id="masterPw" type="password" autocomplete="current-password"></label>
+<button id="masterOpen" class="primary" type="button">Open selected wing as master admin</button>
+<h3>Owner tools</h3>
+<p class="hint">The master admin creates wings and provides each wing admin their password here.</p>
 <label>New wing<input id="wn"></label>
 <label>Initial password for the new wing (at least 8 characters, optional)<input id="wnPw" type="password" autocomplete="new-password"></label>
 <button id="addW" class="secondary" type="button">Add wing</button>
@@ -45,7 +50,7 @@
 </main>
 <script>
 const api=async(u,method='GET',b)=>{
-  const headers={'content-type':'application/json','x-admin-password':pw.value,'x-wing-password':pw.value};
+  const headers={'content-type':'application/json','x-wing-password':pw.value,'x-admin-password':masterPw.value||pw.value};
   const r=await fetch(u,{method,headers,body:b&&JSON.stringify(b)});
   let d={}; try{d=await r.json()}catch{}
   if(!r.ok){const m=d.error||'Server error. Try again.';msg.textContent=m;throw Error(m)}
@@ -135,8 +140,17 @@ function showStep(n){
 async function openWing(){await view();showStep(2)}
 backBtn.onclick=()=>showStep(1);
 show.onclick=()=>run(openWing);
-wing.onchange=()=>{out.replaceChildren();msg.textContent='';if(pw.value)run(openWing)};
+masterOpen.onclick=()=>run(openWing);
+masterToggle.onclick=()=>{
+  const open=masterTools.hidden;
+  masterTools.hidden=!open;
+  masterToggle.setAttribute('aria-expanded',String(open));
+  if(open)masterPw.focus();
+};
+wing.onchange=()=>{out.replaceChildren();msg.textContent='';if(pw.value||masterPw.value)run(openWing)};
 pw.onchange=()=>{out.replaceChildren()};
 pw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(openWing)}};
+masterPw.onchange=()=>{out.replaceChildren()};
+masterPw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(openWing)}};
 run(wings);
 </script>
