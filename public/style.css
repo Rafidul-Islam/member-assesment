@@ -161,6 +161,17 @@ input:hover,select:hover,textarea:hover{border-color:var(--accent)}
 input:focus,select:focus,textarea:focus{border-color:var(--pink-dark)}
 textarea{resize:vertical}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+/* Show/Hide toggle inside a password field */
+.pw-wrap{display:block;position:relative}
+.pw-wrap input{padding-right:4.4rem}
+button.pw-toggle{
+  position:absolute;right:.4rem;top:50%;transform:translateY(-50%);
+  width:auto;margin:0;padding:.55rem .7rem;
+  font-size:.85rem;line-height:1.2;
+  background:transparent;color:var(--pink-dark);border-color:var(--pink-dark);
+}
+button.pw-toggle:hover{background:var(--pink-dark);color:#fff}
+button.pw-toggle:active:not(:disabled){transform:translateY(-50%)}
 
 button{
   box-sizing:border-box;width:100%;font:inherit;font-weight:700;

@@ -19,7 +19,7 @@
 <h2>Open a wing</h2>
 <p class="lede">Wing admins: select your wing and enter its password, then open it to set questions and read applications.</p>
 <label>Wing<select id="wing"></select></label>
-<label>Wing password<input id="pw" type="password" autocomplete="current-password"></label>
+<label>Wing password<span class="pw-wrap"><input id="pw" type="password" autocomplete="current-password"><button type="button" class="pw-toggle" data-target="pw" aria-label="Show password" aria-pressed="false">Show</button></span></label>
 <button id="show" class="primary" type="button">Show questions and applications</button>
 <a class="page-link" href="master.html">Master admin</a>
 <p id="msg" role="status"></p>
@@ -51,5 +51,13 @@ async function openWing(){
 show.onclick=()=>run(openWing);
 wing.onchange=()=>{msg.textContent='';if(pw.value)run(openWing)};
 pw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(openWing)}};
+document.querySelectorAll('.pw-toggle').forEach(btn=>btn.onclick=()=>{
+  const input=document.getElementById(btn.dataset.target);
+  const show=input.type==='password';
+  input.type=show?'text':'password';
+  btn.textContent=show?'Hide':'Show';
+  btn.setAttribute('aria-label',show?'Hide password':'Show password');
+  btn.setAttribute('aria-pressed',String(show));
+});
 run(wings);
 </script>
