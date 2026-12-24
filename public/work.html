@@ -86,6 +86,11 @@ async function view(){
             block.append(Object.assign(el('p',s.question),{className:'app-question'}),Object.assign(el('p',s.answer||'No answer given'),{className:'app-answer'}));
             parts.push(block);
           }
+          if(sessionStorage.getItem('adminRole')==='master'){
+            const del=el('button','Delete application');del.type='button';del.className='app-delete';
+            del.onclick=()=>run(async()=>{await api('/api/admin/applications/'+p.id,'DELETE');await view()});
+            parts.push(del);
+          }
           detail.replaceChildren(...parts);
         }catch{return}
       }

@@ -31,6 +31,8 @@
 <button id="addW" class="secondary" type="button">Add wing</button>
 <label>New password for the selected wing<input id="resetPw" type="password" autocomplete="new-password"></label>
 <button id="resetW" class="secondary" type="button">Reset selected wing password</button>
+<p class="hint">Deleting a wing also removes its questions and applications.</p>
+<button id="deleteWingBtn" class="secondary" type="button">Delete selected wing</button>
 <button id="lockOwnerBtn" class="secondary" type="button">Lock owner tools</button>
 </section>
 <p id="msg" role="status"></p>
@@ -77,6 +79,11 @@ resetW.onclick=()=>run(async()=>{
   if(!wing.value){msg.textContent='Select a wing first.';return}
   await api('/api/admin/wings/'+wing.value+'/password','POST',{password:resetPw.value});
   resetPw.value='';msg.textContent='Wing password updated.'
+});
+deleteWingBtn.onclick=()=>run(async()=>{
+  if(!wing.value){msg.textContent='Select a wing first.';return}
+  await api('/api/admin/wings/'+wing.value,'DELETE');
+  await wings();msg.textContent='Wing deleted.'
 });
 masterOpen.onclick=()=>run(openWing);
 unlockBtn.onclick=()=>run(unlockOwnerTools);

@@ -220,6 +220,32 @@ const resetWingPassword = wrap(async (req, res) => {
 app.post('/api/admin/wings/:id/password', resetWingPassword);
 app.post('/api/admin/wings/:id/reset-password', resetWingPassword);
 
+// Only the master admin may delete a wing, together with its questions
+// and applications (in one transaction). Wing passwords are rejected.
+app.delete('/api/admin/wings/:id', wrap(async (req, res) => {
+  if (!requireOwner(req, res)) return;
+  const wingId = Number(req.params.id) || 0;
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const found = await client.query('SELECT id FROM wings WHERE id=$1', [wingId]);
+    if (!found.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Wing not found.' });
+    }
+    await client.query('DELETE FROM applications WHERE wing_id=$1', [wingId]);
+    await client.query('DELETE FROM questions WHERE wing_id=$1', [wingId]);
+    await client.query('DELETE FROM wings WHERE id=$1', [wingId]);
+    await client.query('COMMIT');
+    res.json({ ok: true });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}));
+
 // --- Wing-scoped: questions ---
 app.post('/api/admin/questions', wrap(async (req, res) => {
   const wingId = requestedWingId(req, req.body);
@@ -277,6 +303,15 @@ app.get('/api/admin/applications/:id', wrap(async (req, res) => {
     [applicationId, applicationWingId]);
   if (!result.rows.length) return res.status(404).json({ error: 'Application not found.' });
   res.json(result.rows[0]);
+}));
+
+// Only the master admin may remove an application, from any wing.
+// Wing passwords are rejected here even for their own wing's application.
+app.delete('/api/admin/applications/:id', wrap(async (req, res) => {
+  if (!requireOwner(req, res)) return;
+  const result = await db.query('DELETE FROM applications WHERE id=$1', [Number(req.params.id) || 0]);
+  if (!result.rowCount) return res.status(404).json({ error: 'Application not found.' });
+  res.json({ ok: true });
 }));
 
 // Non-destructive migration: existing tables/data are kept, the new

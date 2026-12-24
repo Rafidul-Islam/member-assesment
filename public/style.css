@@ -227,6 +227,12 @@ button.app-toggle[aria-expanded="true"]::after{content:"\2013"}
   background:var(--surface);border-left:5px solid var(--pink);border-radius:3px;
   white-space:pre-wrap;overflow-wrap:anywhere;
 }
+/* Master-only: remove application (rendered only in a master session) */
+button.app-delete{
+  display:block;width:fit-content;max-width:100%;margin-top:1rem;
+  background:transparent;color:var(--pink-dark);border-color:var(--pink-dark);
+}
+button.app-delete:hover{background:var(--pink-dark);color:#fff}
 
 @media (min-width:640px){
   .poster-inner{padding:3.4rem 2rem 3rem}
