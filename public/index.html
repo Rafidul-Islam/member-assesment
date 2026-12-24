@@ -1,23 +1,67 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Wing application</title>
-<h1>Apply to a wing</h1>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Wing application</title>
+<header class="poster">
+  <div class="poster-shapes" aria-hidden="true"><span class="shape shape-sun"></span><span class="shape shape-ring"></span><span class="shape shape-bar"></span><span class="shape shape-dots"></span></div>
+  <div class="poster-inner">
+    <p class="poster-kicker">Wing recruitment</p>
+    <h1>Apply to<br>a wing<span class="poster-stop">.</span></h1>
+    <p class="poster-sub">Pick a wing, answer its questions in your own words, and send your application.</p>
+  </div>
+</header>
+<main class="sheet">
+<ol class="steps" aria-label="Application steps">
+  <li class="is-active" aria-current="step"><span class="step-num">1</span>Your details</li>
+  <li><span class="step-num">2</span>Answer questions</li>
+</ol>
 <form id="f">
-<label>Name<input name="name" required></label>
+<section id="step1" class="step-part" aria-label="Step 1: your details">
+<h2>Your details</h2>
+<label>Name<input name="name" required autocomplete="name"></label>
 <label>Student ID<input name="studentId" required></label>
-<label>Email<input name="email" type="email" required placeholder="251-25-417@diu.edu.bd"></label>
+<label>Email<input name="email" type="email" required autocomplete="email" placeholder="251-25-417@diu.edu.bd"></label>
 <label>Position<select name="role"><option>Executive</option><option>Deputy</option></select></label>
 <label>Wing<select id="wing" required></select></label>
+<button id="continueBtn" class="primary" type="button">Continue to questions</button>
+</section>
+<section id="step2" class="step-part" aria-label="Step 2: answer questions" hidden>
+<h2>Answer questions</h2>
 <div id="qs"></div>
-<button>Send application</button>
+<button id="backBtn" class="secondary" type="button">Back to your details</button>
+<button id="sendBtn" class="primary">Send application</button>
+</section>
 <p id="msg" role="status"></p>
 </form>
+<p class="sheet-note">Each wing asks its own questions. A student ID can be used once per wing.</p>
+</main>
 <script>
 const api=async(u,o)=>{const r=await fetch(u,o),d=await r.json();if(!r.ok)throw Error(d.error);return d};
 const el=(t,p={})=>Object.assign(document.createElement(t),p);
+let step=1;
+const stepDots=[...document.querySelectorAll('.steps li')];
+function showStep(n){
+  step=n;
+  document.getElementById('step1').hidden=n!==1;
+  document.getElementById('step2').hidden=n!==2;
+  qs.querySelectorAll('textarea').forEach(a=>a.disabled=n===1);
+  stepDots.forEach((d,i)=>{d.classList.toggle('is-active',i===n-1);d.classList.toggle('is-done',i<n-1);if(i===n-1)d.setAttribute('aria-current','step');else d.removeAttribute('aria-current')});
+  const heading=document.querySelector(n===1?'#step1 h2':'#step2 h2');
+  if(heading){heading.setAttribute('tabindex','-1');heading.focus()}
+}
 async function load(){const q=await api('/api/wings/'+wing.value+'/questions');
-qs.replaceChildren(...q.map(x=>{const l=el('label',{textContent:x.body}),a=el('textarea',{required:true,rows:4,maxLength:3000});a.dataset.id=x.id;l.append(a);return l}))}
+qs.replaceChildren(...q.map(x=>{const l=el('label',{textContent:x.body}),a=el('textarea',{required:true,rows:4,maxLength:3000});a.dataset.id=x.id;l.append(a);return l}));
+qs.querySelectorAll('textarea').forEach(a=>a.disabled=step===1)}
 api('/api/wings').then(w=>{wing.append(el('option',{value:'',textContent:'Choose a wing'}),...w.map(x=>el('option',{value:x.id,textContent:x.name})))});
 wing.onchange=load;
+continueBtn.onclick=()=>{
+  const bad=[...document.querySelectorAll('#step1 input,#step1 select')].find(x=>!x.checkValidity());
+  if(bad){bad.reportValidity();bad.focus();return}
+  showStep(2);
+};
+backBtn.onclick=()=>showStep(1);
+document.getElementById('step1').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();continueBtn.click()}});
 f.onsubmit=async e=>{e.preventDefault();const body=Object.fromEntries(new FormData(f));body.wingId=wing.value;
 body.answers=Object.fromEntries([...qs.querySelectorAll('textarea')].map(a=>[a.dataset.id,a.value]));
-try{await api('/api/apply',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});f.reset();qs.replaceChildren();msg.textContent='Application sent.'}catch(x){msg.textContent=x.message}};
+try{await api('/api/apply',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});f.reset();qs.replaceChildren();msg.textContent='Application sent.';showStep(1)}catch(x){msg.textContent=x.message}};
 </script>

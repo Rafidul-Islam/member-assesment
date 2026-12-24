@@ -1,18 +1,48 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><title>Admin panel</title>
-<h1>Admin panel</h1>
-<p>Select your wing and enter its password. The owner password can also be entered here to open any wing.</p>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Admin panel</title>
+<header class="poster poster-admin">
+  <div class="poster-shapes" aria-hidden="true"><span class="shape shape-sun"></span><span class="shape shape-ring"></span><span class="shape shape-bar"></span><span class="shape shape-dots"></span></div>
+  <div class="poster-inner">
+    <p class="poster-kicker">Wing recruitment — Admin</p>
+    <h1>Admin<br>panel<span class="poster-stop">.</span></h1>
+    <p class="poster-sub">Manage questions and read applications for one wing at a time.</p>
+  </div>
+</header>
+<main class="sheet">
+<ol class="steps" aria-label="Admin steps">
+  <li class="is-active" aria-current="step"><span class="step-num">1</span>Open a wing</li>
+  <li><span class="step-num">2</span>Questions &amp; applications</li>
+</ol>
+<section id="step1" class="step-part" aria-label="Step 1: open a wing">
+<h2>Open a wing</h2>
+<p class="lede">Select your wing and enter its password. The owner password can also be entered here to open any wing.</p>
 <label>Wing<select id="wing"></select></label>
 <label>Password<input id="pw" type="password" autocomplete="current-password"></label>
-<button id="show" type="button">Show questions and applications</button>
+<button id="show" class="primary" type="button">Show questions and applications</button>
+<section class="tool-section" aria-label="Owner tools">
 <h2>Owner tools</h2>
-<p>These need the owner password in the Password field above.</p>
+<p class="hint">These need the owner password in the Password field above.</p>
 <label>New wing<input id="wn"></label>
 <label>Initial password for the new wing (at least 8 characters, optional)<input id="wnPw" type="password" autocomplete="new-password"></label>
-<button id="addW" type="button">Add wing</button>
+<button id="addW" class="secondary" type="button">Add wing</button>
 <label>New password for the selected wing<input id="resetPw" type="password" autocomplete="new-password"></label>
-<button id="resetW" type="button">Reset selected wing password</button>
-<label>New questions, one per line<textarea id="qt" rows="5"></textarea></label><button id="addQ" type="button">Add questions</button>
-<p id="msg" role="status"></p><div id="out"></div>
+<button id="resetW" class="secondary" type="button">Reset selected wing password</button>
+</section>
+</section>
+<p id="msg" role="status"></p>
+<section id="step2" class="step-part" aria-label="Step 2: questions and applications" hidden>
+<h2>Questions &amp; applications</h2>
+<button id="backBtn" class="secondary" type="button">Back to wing &amp; password</button>
+<section class="tool-section" aria-label="Add questions">
+<h3>Add questions</h3>
+<label>New questions, one per line<textarea id="qt" rows="5"></textarea></label>
+<button id="addQ" class="primary" type="button">Add questions</button>
+</section>
+<div id="out"></div>
+</section>
+</main>
 <script>
 const api=async(u,method='GET',b)=>{
   const headers={'content-type':'application/json','x-admin-password':pw.value,'x-wing-password':pw.value};
@@ -82,9 +112,21 @@ addQ.onclick=()=>run(async()=>{
   await api('/api/admin/questions','POST',{wingId:wing.value,body:qt.value});
   qt.value='';await view()
 });
-show.onclick=()=>run(view);
-wing.onchange=()=>{out.replaceChildren();msg.textContent='';if(pw.value)run(view)};
-pw.onchange=()=>{out.replaceChildren();if(pw.value)run(view)};
-pw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(view)}};
+let step=1;
+const stepDots=[...document.querySelectorAll('.steps li')];
+function showStep(n){
+  step=n;
+  document.getElementById('step1').hidden=n!==1;
+  document.getElementById('step2').hidden=n!==2;
+  stepDots.forEach((d,i)=>{d.classList.toggle('is-active',i===n-1);d.classList.toggle('is-done',i<n-1);if(i===n-1)d.setAttribute('aria-current','step');else d.removeAttribute('aria-current')});
+  const heading=document.querySelector(n===1?'#step1 h2':'#step2 h2');
+  if(heading){heading.setAttribute('tabindex','-1');heading.focus()}
+}
+async function openWing(){await view();showStep(2)}
+backBtn.onclick=()=>showStep(1);
+show.onclick=()=>run(openWing);
+wing.onchange=()=>{out.replaceChildren();msg.textContent='';if(pw.value)run(openWing)};
+pw.onchange=()=>{out.replaceChildren()};
+pw.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();run(openWing)}};
 run(wings);
 </script>
